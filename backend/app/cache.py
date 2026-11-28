@@ -1,6 +1,5 @@
 """Cache + counters. Uses Redis when REDIS_URL is set and reachable, otherwise an in-memory fallback
 (so the project also runs locally without Docker)."""
-
 import json
 import time
 
@@ -9,6 +8,9 @@ from . import config
 
 class MemoryCache:
     kind = "memory"
+
+    def healthy(self):
+        return True
 
     def __init__(self):
         self._d = {}
@@ -36,12 +38,15 @@ class MemoryCache:
 class RedisCache:
     kind = "redis"
 
+    def healthy(self):
+        try:
+            return bool(self.r.ping())
+        except Exception:  # noqa
+            return False
+
     def __init__(self, url):
         import redis
-
-        self.r = redis.Redis.from_url(
-            url, decode_responses=True, socket_connect_timeout=2
-        )
+        self.r = redis.Redis.from_url(url, decode_responses=True, socket_connect_timeout=2)
         self.r.ping()
 
     def get(self, key):

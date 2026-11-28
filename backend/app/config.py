@@ -40,6 +40,11 @@ DEMO_TENANTS = [
     ("orbit", "Orbit Logistics", "demo-orbit-key"),
 ]
 
+# ---- Observability ----
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json")                 # json | text
+METRICS_TOKEN = os.getenv("METRICS_TOKEN", "")               # if set, /metrics needs "Authorization: Bearer <token>"
+
 # ---- Authentication / authorisation ----
 APP_ENV = os.getenv("APP_ENV", "dev")                      # set APP_ENV=production on a real deployment
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-insecure-secret-change-me")

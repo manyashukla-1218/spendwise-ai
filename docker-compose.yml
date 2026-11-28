@@ -11,6 +11,8 @@ x-app-env: &app-env
   APP_ENV: ${APP_ENV:-dev}                                   # production refuses demo users and a default JWT_SECRET
   JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
   SEED_DEMO: ${SEED_DEMO:-true}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
 
 services:
   db:

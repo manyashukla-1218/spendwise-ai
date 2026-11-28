@@ -1,0 +1,13 @@
+# Minimal Prometheus config for SpendWise AI (free, open source).
+#   prometheus --config.file=monitoring/prometheus.yml        -> UI on http://localhost:9090
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: spendwise-api
+    metrics_path: /metrics
+    # If METRICS_TOKEN is set on the API, Prometheus must send it:
+    # authorization:
+    #   type: Bearer
+    #   credentials: "<your METRICS_TOKEN>"
+    static_configs:
+      - targets: ["localhost:8000"]        # inside docker compose use "api:8000"

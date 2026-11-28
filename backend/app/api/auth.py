@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit, config
 from ..cache import cache
+from ..observability import LOGINS
 from ..database import get_db
 from ..deps import Principal, get_principal, require
 from ..models import ApiKey, AuditLog, User
@@ -39,11 +40,14 @@ def _check_role(role: str):
 def login(body: LoginBody, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     if cache.incr(f"login:{email}", ttl=900) > config.LOGIN_MAX_ATTEMPTS:          # brute-force protection
+        LOGINS.labels("throttled").inc()
         raise HTTPException(429, "Too many login attempts. Try again in 15 minutes.")
     user = db.query(User).filter(User.email == email).first()
     ok = verify_password(body.password, user.password_hash if user else DUMMY_HASH)   # same work for unknown e-mails
     if not user or not ok or not user.is_active:
+        LOGINS.labels("failed").inc()
         raise HTTPException(401, "Incorrect email or password")
+    LOGINS.labels("success").inc()
     token = create_token(user.id, user.tenant_id, user.role)
     db.add(AuditLog(tenant_id=user.tenant_id, actor=user.email, action="login", detail=""))
     db.commit()

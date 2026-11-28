@@ -140,6 +140,11 @@ Login with email + password (JWT) or use hashed API keys; three roles (viewer, a
 
 Demo accounts (synthetic data, only when `SEED_DEMO=true`): `admin@acme.demo`, `analyst@acme.demo`, `viewer@acme.demo` (same pattern for `nova` and `orbit`), password `demo-pass-123`.
 
+## 📡 Observability
+
+Structured JSON logs with request IDs (API and worker), Prometheus metrics at `/metrics` (latency histograms, login/auth failures, job and review state) and liveness/readiness endpoints. Details, PromQL examples and alert ideas: [`docs/observability.md`](docs/observability.md).
+
+
 ## 🔌 API overview
 
 | Method   | Endpoint                                                                  | Purpose                                    |
