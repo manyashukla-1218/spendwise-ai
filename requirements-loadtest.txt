@@ -1,0 +1,3 @@
+# Only needed for load testing (kept out of requirements.txt so CI and Docker images stay small)
+locust>=2.29
+requests>=2.31

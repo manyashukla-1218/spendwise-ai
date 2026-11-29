@@ -10,7 +10,7 @@ mostly **reliability, security, observability, ML rigor and delivery**, listed b
 - [x] 2. Alembic migrations (applied at start-up, drift-checked in tests)
 - [x] 3. Auth + RBAC (JWT login, hashed API keys, viewer/analyst/admin roles, audit actor; see `docs/security.md`)
 - [x] 4. Observability (JSON logs + request IDs, Prometheus `/metrics`, liveness/readiness; see `docs/observability.md`)
-- [ ] 5. Load test with published numbers
+- [x] 5. Load test with published numbers (Locust, before/after optimisation; see `docs/performance.md`; re-run on your own machine to publish your numbers)
 - [ ] 6. ML rigor
 - [ ] 7. Row-level security
 - [ ] 8. Free-tier deployment

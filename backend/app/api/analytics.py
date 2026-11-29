@@ -48,7 +48,7 @@ def tail_spend(t: Principal = Depends(require("viewer")), db: Session = Depends(
 @router.get("/anomalies")
 def anomalies(limit: int = Query(50, le=200), offset: int = 0,
               t: Principal = Depends(require("viewer")), db: Session = Depends(get_db)):
-    return A.anomalies(_df(db, t), limit, offset)
+    return cached(t.id, f"anomalies:{limit}:{offset}", lambda: A.anomalies(_df(db, t), limit, offset))
 
 
 @router.get("/transactions")

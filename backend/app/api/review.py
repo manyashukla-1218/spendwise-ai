@@ -23,9 +23,10 @@ def pending_classifications(limit: int = Query(20, le=100), t: Principal = Depen
     total = q.count()
     rows = q.order_by(Transaction.confidence.asc()).limit(limit).all()
     model, _ = classification.get_model(t.id)
+    tops = classification.top_k_batch(model, [r.description for r in rows])
     return {"total_pending": total, "categories": list(model.classes_), "items": [{
         "id": r.id, "description": r.description, "amount": r.amount, "predicted": r.category,
-        "confidence": r.confidence, "top3": classification.top_k(model, r.description)} for r in rows]}
+        "confidence": r.confidence, "top3": tops[i]} for i, r in enumerate(rows)]}
 
 
 @router.post("/classifications/{txn_id}")

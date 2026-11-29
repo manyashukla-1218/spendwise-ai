@@ -135,6 +135,23 @@ def top_k(model, text, k=3):
     ]
 
 
+def top_k_batch(model, texts, k=3):
+    """Same result as calling top_k() for each text, but with a single predict_proba call."""
+    texts = list(texts)
+    if not texts:
+        return []
+    out = []
+    for row in model.predict_proba(texts):
+        order = np.argsort(row)[::-1][:k]
+        out.append(
+            [
+                {"category": model.classes_[i], "confidence": round(float(row[i]), 3)}
+                for i in order
+            ]
+        )
+    return out
+
+
 def retrain_tenant(db, tenant_id):
     """Base training data + this tenant's human-corrected rows -> new tenant model."""
     Xtr, Xte, ytr, yte = load_base_split()
