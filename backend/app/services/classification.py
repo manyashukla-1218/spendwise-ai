@@ -3,7 +3,6 @@ Low-confidence predictions go to the human review queue; reviewer feedback is us
 """
 
 import json
-from datetime import datetime
 
 import joblib
 import numpy as np
@@ -21,6 +20,7 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 
 from .. import config
 from ..models import Feedback, ModelVersion
+from ..timeutil import utcnow
 
 _cache = {}
 
@@ -89,7 +89,7 @@ def train_base():
     metrics.update(
         {
             "n_train": int(len(ytr)),
-            "trained_at": datetime.utcnow().isoformat(),
+            "trained_at": utcnow().isoformat(),
             "version": "base",
         }
     )
@@ -171,7 +171,7 @@ def retrain_tenant(db, tenant_id):
     joblib.dump(model, config.MODEL_DIR / f"{tenant_id}.joblib")
     mv = ModelVersion(
         tenant_id=tenant_id,
-        version=f"{tenant_id}-{datetime.utcnow():%Y%m%d%H%M%S}",
+        version=f"{tenant_id}-{utcnow():%Y%m%d%H%M%S}",
         accuracy=m["accuracy"],
         macro_f1=m["macro_f1"],
         n_train=int(len(y)),

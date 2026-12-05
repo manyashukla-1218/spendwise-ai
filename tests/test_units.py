@@ -76,3 +76,14 @@ def test_cache_version_bump_and_zero_ttl():
     assert tenant_version("t-x") == v + 1
     cache.set("k-ttl0", {"a": 1}, ttl=0)
     assert cache.get("k-ttl0") == {"a": 1}
+
+
+def test_utcnow_helper_is_naive_utc():
+    """The DB columns are naive-UTC; the helper must keep that contract (no tzinfo, equals current UTC)."""
+    from datetime import datetime, timezone
+
+    from backend.app.timeutil import utcnow
+
+    now = utcnow()
+    ref = datetime.now(timezone.utc).replace(tzinfo=None)
+    assert now.tzinfo is None and abs((ref - now).total_seconds()) < 5

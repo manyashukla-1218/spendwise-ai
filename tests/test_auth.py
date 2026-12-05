@@ -286,3 +286,27 @@ def test_create_admin_script_makes_a_working_admin(client):
         mod.create_admin(tenant, "Prod Co", email, "a-long-password-1")  # duplicate
     with pytest.raises(ValueError):
         mod.create_admin(tenant, "Prod Co", "x@y.test", "short")  # weak password
+
+
+def test_dev_default_jwt_secret_is_strong_enough_and_signs_without_warnings(
+    monkeypatch,
+):
+    import warnings
+
+    assert len(config._DEV_JWT_SECRET.encode()) >= 32
+    monkeypatch.setattr(config, "JWT_SECRET", config._DEV_JWT_SECRET)
+    with warnings.catch_warnings():
+        warnings.simplefilter(
+            "error"
+        )  # any warning (e.g. PyJWT InsecureKeyLengthWarning) fails this test
+        token = security.create_token(1, "acme", "admin")
+        assert security.decode_token(token)["tenant"] == "acme"
+
+
+def test_production_still_rejects_every_known_weak_secret(monkeypatch):
+    monkeypatch.setattr(config, "APP_ENV", "production")
+    monkeypatch.setattr(config, "SEED_DEMO", False)
+    for weak in ("dev-insecure-secret-change-me", config._DEV_JWT_SECRET, "short"):
+        monkeypatch.setattr(config, "JWT_SECRET", weak)
+        with pytest.raises(RuntimeError):
+            config.validate_security()
