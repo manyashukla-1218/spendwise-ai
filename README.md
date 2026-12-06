@@ -201,7 +201,7 @@ Measured on my laptop (Windows, Python 3.13, SQLite, in-memory cache, single pro
 | Price-variance savings estimate                                             | **₹160.4 M** (≈9% of total spend; driven by the supplier price spread built into the synthetic data)                                                                                                                                                                    |
 | Tail spend                                                                  | 66 of 112 suppliers (58.9%) account for 19.95% of spend                                                                                                                                                                                                                 |
 | Retraining demo                                                             | 11 reviewer corrections → new model version, base hold-out accuracy 93.19% (macro-F1 0.9336); 0 pending items auto-resolved. Shows the feedback loop works end-to-end; it is not a claimed accuracy gain                                                                |
-| Automated tests                                                             | **39 passing** (cleaning, name normalization, anomaly detection incl. vague-item exclusion, cache TTL handling, upload flow, idempotency, tenant isolation, review + retrain, copilot, Alembic migrations, authentication and RBAC, observability, performance helpers) |
+| Automated tests                                                             | **42 passing** (cleaning, name normalization, anomaly detection incl. vague-item exclusion, cache TTL handling, upload flow, idempotency, tenant isolation, review + retrain, copilot, Alembic migrations, authentication and RBAC, observability, performance helpers) |
 
 Reproduce with `python -m pytest tests -q` and `python scripts/benchmark.py`.
 
@@ -256,6 +256,7 @@ spendwise-ai/
 │   ├── services/     cleaning, normalization, classification, anomaly, analytics, pipeline, copilot
 │   ├── workers/      Celery app and tasks
 │   ├── models.py     database schema (tenant_id on every business table)
+│   ├── timeutil.py   UTC timestamp helper
 │   ├── security.py   password and API-key hashing, JWT
 │   ├── deps.py       authentication, role checks (RBAC), rate limiting
 │   ├── audit.py      audit-log helper
@@ -267,7 +268,7 @@ spendwise-ai/
 ├── migrations/       Alembic schema migrations
 ├── monitoring/       Prometheus scrape config
 ├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py
-├── tests/            pytest suite (39 tests)
+├── tests/            pytest suite (42 tests)
 ├── docs/             architecture · security · observability · performance · production-roadmap · images/
 ├── docker-compose.yml · Dockerfile · alembic.ini · requirements.txt · requirements-loadtest.txt
 └── data/generated/   synthetic CSVs (created by generate_data.py)
