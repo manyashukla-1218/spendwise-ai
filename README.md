@@ -225,6 +225,16 @@ To check how the classifier behaves outside synthetic data, I evaluated the same
 
 **What this shows:** the synthetic numbers are optimistic. On real, noisy descriptions about half of the items would go to human review at the 0.60 threshold, and even auto-accepted items are about 18% wrong, so human-in-the-loop review is needed rather than optional. Confidence is reasonably calibrated (ECE 0.059), so the threshold is meaningful.
 
+**TF-IDF vs sentence embeddings** (smaller 20,000-row sample, 16,000 train / 4,000 test, same split for all three; `scripts/eval_real_embeddings.py`):
+
+| Model                                | Accuracy | Macro-F1 |   ECE | Auto-accepted at 0.60 | Accuracy on auto-accepted |
+| ------------------------------------ | -------: | -------: | ----: | --------------------: | ------------------------: |
+| TF-IDF                               |    56.3% |    0.474 | 0.070 |                 37.9% |                     82.7% |
+| MiniLM embeddings (all-MiniLM-L6-v2) |    52.0% |    0.419 | 0.018 |                 38.7% |                     77.7% |
+| TF-IDF + embeddings                  |    57.7% |    0.489 | 0.032 |                 49.9% |                     77.7% |
+
+Embeddings alone did not beat TF-IDF on these short, keyword-like descriptions. Combining them gave a small gain (+1.4 points accuracy) that is within the noise of a single 4,000-row test split, and embedding the 20,000 texts took about 6.5 minutes on a laptop CPU versus under a minute for TF-IDF. I therefore kept TF-IDF in the product. This script is optional and needs `pip install sentence-transformers` (not in `requirements.txt`, because it pulls in PyTorch). Raw numbers: `docs/ml-real-embeddings.json`.
+
 **Limits:** one random split, one 60,000-row sample, no tuning; labels are noisy (for purchase orders with several UNSPSC codes only the first is used); results are specific to this dataset and the segment-level label set. Raw numbers: `docs/ml-real-results.json`.
 
 ### Full-stack validation (PostgreSQL 16 + Redis + Celery, build sandbox on Linux)
@@ -250,7 +260,7 @@ Run outside containers with 2 Celery workers, using the same code and settings a
 - The Copilot explains tool results, but an LLM can occasionally add a claim the tool output does not state (I saw this during testing, e.g. "account for the bulk of the spreads" when the listed items were ~34% of total savings). The "Data used for this answer" panel shows the exact source data.
 - The forecast is a simple linear trend, not a tuned time-series model.
 - Load-test results come from a local SQLite, single-process run; maximum capacity, CPU/RAM under load and Celery ingestion were not measured (see [`docs/performance.md`](docs/performance.md)).
-- Not implemented: embeddings/RAG, PostgreSQL row-level security, MFA/SSO and refresh tokens, public deployment.
+- Not implemented: RAG, embedding-based supplier matching, PostgreSQL row-level security, MFA/SSO and refresh tokens, public deployment.
 
 ## 🗺️ Roadmap
 
@@ -263,7 +273,8 @@ Detailed plan to production-style (CI, migrations, auth/RBAC, observability, loa
 - [x] Load test with documented results (local, SQLite)
 - [x] Evaluation on a public procurement dataset (California PO 2012-2015) with a calibration check (ECE)
 - [ ] ML rigor, remaining: experiment tracking (MLflow) and recalibration if needed
-- [ ] Embedding-based classification and supplier matching (compare against TF-IDF with measured metrics)
+- [x] Embedding comparison on real data (no clear gain over TF-IDF; kept TF-IDF)
+- [ ] Embedding-based supplier matching (compare against RapidFuzz with measured metrics)
 - [ ] PostgreSQL row-level security
 - [ ] RAG over procurement policy documents
 - [ ] Proper time-series forecasting
@@ -290,9 +301,9 @@ spendwise-ai/
 ├── loadtest/         Locust scenario and data seed script
 ├── migrations/       Alembic schema migrations
 ├── monitoring/       Prometheus scrape config
-├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py · eval_real.py · profile_real.py
+├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py · eval_real.py · eval_real_embeddings.py · profile_real.py
 ├── tests/            pytest suite (42 tests)
-├── docs/             architecture · security · observability · performance · production-roadmap · ml-real-results.json · images/
+├── docs/             architecture · security · observability · performance · production-roadmap · ml-real-results.json · ml-real-embeddings.json · images/
 ├── docker-compose.yml · Dockerfile · alembic.ini · requirements.txt · requirements-loadtest.txt
 ├── data/generated/   synthetic CSVs (created by generate_data.py)
 └── data/real/        (git-ignored) public dataset downloaded locally for eval_real.py
