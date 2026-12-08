@@ -1,0 +1,26 @@
+{
+  "dataset": "California Purchase Order Data 2012-2015",
+  "label": "UNSPSC segment (2-digit)",
+  "n_train": 48000,
+  "n_test": 12000,
+  "accuracy": 0.615,
+  "macro_f1": 0.531,
+  "ece": 0.0588,
+  "thresholds": [
+    {
+      "threshold": 0.4,
+      "auto_accepted": 0.6797,
+      "accuracy": 0.7455
+    },
+    {
+      "threshold": 0.6,
+      "auto_accepted": 0.4793,
+      "accuracy": 0.815
+    },
+    {
+      "threshold": 0.8,
+      "auto_accepted": 0.2928,
+      "accuracy": 0.8779
+    }
+  ]
+}

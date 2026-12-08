@@ -7,3 +7,4 @@ data/uploads/*
 ml/saved_models/*
 !ml/saved_models/.gitkeep
 .pytest_cache/
+data/real/
