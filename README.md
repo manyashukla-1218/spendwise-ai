@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688) ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-orange) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ready-336791) ![Redis](https://img.shields.io/badge/Redis-cache%20%2B%20queue-red) ![CI](https://github.com/manyashukla-1218/spendwise-ai/actions/workflows/ci.yml/badge.svg)
 
 > An independent educational project inspired by publicly described spend-analytics concepts (supplier normalization, AI classification, price variance, tail spend).
-> **All data is synthetic. No real company data is used, and the project is not affiliated with any commercial vendor.**
+> **The demo data is synthetic. No real company data is used. A separate evaluation uses a public government dataset (see "Real-data evaluation"). The project is not affiliated with any commercial vendor.**
 
 ![Overview dashboard](docs/images/overview.png)
 _Overview right after the first upload and supplier merges; the pending-review count (724) goes down as reviewers work through the queue._
@@ -193,7 +193,7 @@ Measured on my laptop (Windows, Python 3.13, SQLite, in-memory cache, single pro
 
 | Metric                                                                      | Result                                                                                                                                                                                                                                                                  |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classifier accuracy / macro-F1 (20% held-out set; 6,400 train / 1,600 test) | **93.2% / 0.933**                                                                                                                                                                                                                                                       |
+| Classifier accuracy / macro-F1 (20% held-out set; 6,400 train / 1,600 test) | **93.2% / 0.933** (synthetic; see "Real-data evaluation" for real data)                                                                                                                                                                                                 |
 | Transactions routed to human review (confidence < 0.60)                     | **~7%** (6.8%–7.5% across the three tenants)                                                                                                                                                                                                                            |
 | End-to-end ingestion (clean → resolve → classify → anomaly → store)         | **10,000 rows in ~2.8 s** via the API job                                                                                                                                                                                                                               |
 | Supplier resolution                                                         | 125 suppliers after automatic matching → **112 after 13 human-reviewed merges** (the generator created 112)                                                                                                                                                             |
@@ -204,6 +204,28 @@ Measured on my laptop (Windows, Python 3.13, SQLite, in-memory cache, single pro
 | Automated tests                                                             | **42 passing** (cleaning, name normalization, anomaly detection incl. vague-item exclusion, cache TTL handling, upload flow, idempotency, tenant isolation, review + retrain, copilot, Alembic migrations, authentication and RBAC, observability, performance helpers) |
 
 Reproduce with `python -m pytest tests -q` and `python scripts/benchmark.py`.
+
+## 🌍 Real-data evaluation
+
+To check how the classifier behaves outside synthetic data, I evaluated the same TF-IDF + Logistic Regression approach on the public **California State Purchase Order Data 2012-2015** (data.ca.gov). The raw file is not in this repository (the portal lists no license); `scripts/profile_real.py` and `scripts/eval_real.py` reproduce the numbers from a locally downloaded copy placed in `data/real/`.
+
+**Setup:** label = 2-digit UNSPSC segment; text = item name + description; exact duplicate texts removed (343,484 labelled rows, 231,496 after dedupe); segments with fewer than 1,000 rows grouped into "other" (47 classes); random sample of 60,000, 80/20 split (48,000 train / 12,000 test).
+
+| Metric                               | Synthetic data | Real data (California PO) |
+| ------------------------------------ | -------------: | ------------------------: |
+| Accuracy                             |          93.2% |                 **61.5%** |
+| Macro-F1                             |          0.933 |                 **0.531** |
+| Expected calibration error (10 bins) |   not measured |                 **0.059** |
+
+| Confidence threshold | Auto-accepted share | Accuracy on auto-accepted |
+| -------------------: | ------------------: | ------------------------: |
+|                 0.40 |               68.0% |                     74.5% |
+|             **0.60** |           **47.9%** |                 **81.5%** |
+|                 0.80 |               29.3% |                     87.8% |
+
+**What this shows:** the synthetic numbers are optimistic. On real, noisy descriptions about half of the items would go to human review at the 0.60 threshold, and even auto-accepted items are about 18% wrong, so human-in-the-loop review is needed rather than optional. Confidence is reasonably calibrated (ECE 0.059), so the threshold is meaningful.
+
+**Limits:** one random split, one 60,000-row sample, no tuning; labels are noisy (for purchase orders with several UNSPSC codes only the first is used); results are specific to this dataset and the segment-level label set. Raw numbers: `docs/ml-real-results.json`.
 
 ### Full-stack validation (PostgreSQL 16 + Redis + Celery, build sandbox on Linux)
 
@@ -221,7 +243,7 @@ Run outside containers with 2 Celery workers, using the same code and settings a
 
 ## ⚠️ Honest limitations
 
-- Data is synthetic and templated, so accuracy is **optimistic**: auto-accepted predictions are ~100% correct here only because the synthetic descriptions are easy. Real invoices will be noisier.
+- The demo data is synthetic and templated, so the 93.2% figure is **optimistic**; on real public purchase orders the same model reached 61.5% accuracy (see "Real-data evaluation"). Auto-accepted predictions are ~100% correct on synthetic data only because those descriptions are easy.
 - Vague descriptions ("Misc purchase") get low confidence by design and always land in the review queue; the demo's correct answer for them is random label noise.
 - Anomaly **precision/recall is not measured** (no labelled anomalies).
 - Price-variance savings are an **estimate** that assumes comparable quality and terms.
@@ -239,7 +261,8 @@ Detailed plan to production-style (CI, migrations, auth/RBAC, observability, loa
 - [x] RBAC (viewer / analyst / admin) with an audit trail that records the acting user
 - [x] Structured logging, request IDs and Prometheus metrics
 - [x] Load test with documented results (local, SQLite)
-- [ ] ML rigor: evaluation on a public procurement dataset, probability calibration, experiment tracking
+- [x] Evaluation on a public procurement dataset (California PO 2012-2015) with a calibration check (ECE)
+- [ ] ML rigor, remaining: experiment tracking (MLflow) and recalibration if needed
 - [ ] Embedding-based classification and supplier matching (compare against TF-IDF with measured metrics)
 - [ ] PostgreSQL row-level security
 - [ ] RAG over procurement policy documents
@@ -267,11 +290,12 @@ spendwise-ai/
 ├── loadtest/         Locust scenario and data seed script
 ├── migrations/       Alembic schema migrations
 ├── monitoring/       Prometheus scrape config
-├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py
+├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py · eval_real.py · profile_real.py
 ├── tests/            pytest suite (42 tests)
-├── docs/             architecture · security · observability · performance · production-roadmap · images/
+├── docs/             architecture · security · observability · performance · production-roadmap · ml-real-results.json · images/
 ├── docker-compose.yml · Dockerfile · alembic.ini · requirements.txt · requirements-loadtest.txt
-└── data/generated/   synthetic CSVs (created by generate_data.py)
+├── data/generated/   synthetic CSVs (created by generate_data.py)
+└── data/real/        (git-ignored) public dataset downloaded locally for eval_real.py
 ```
 
 ## 🗄️ Database
@@ -282,4 +306,4 @@ The schema is versioned with Alembic (`migrations/`) and applied automatically o
 
 ## 📄 License & data note
 
-Educational portfolio project. All data is generated by `scripts/generate_data.py`. No proprietary or customer data is included.
+Educational portfolio project. The demo data is generated by `scripts/generate_data.py`. The real-data evaluation uses the public California Purchase Order Data (data.ca.gov), which is downloaded locally, not redistributed here, and whose portal lists no license. No proprietary or customer data is included.
