@@ -1,0 +1,32 @@
+{
+  "dataset": "California PO 2012-2015",
+  "sample_rows": 20000,
+  "n_train": 16000,
+  "n_test": 4000,
+  "results": [
+    {
+      "model": "tfidf",
+      "accuracy": 0.563,
+      "macro_f1": 0.4744,
+      "ece": 0.0699,
+      "auto_accepted_at_0.6": 0.3792,
+      "accuracy_on_auto_accepted": 0.8266
+    },
+    {
+      "model": "minilm_embeddings",
+      "accuracy": 0.5195,
+      "macro_f1": 0.4194,
+      "ece": 0.018,
+      "auto_accepted_at_0.6": 0.3865,
+      "accuracy_on_auto_accepted": 0.7768
+    },
+    {
+      "model": "tfidf+embeddings",
+      "accuracy": 0.5767,
+      "macro_f1": 0.4888,
+      "ece": 0.0322,
+      "auto_accepted_at_0.6": 0.4985,
+      "accuracy_on_auto_accepted": 0.7768
+    }
+  ]
+}
