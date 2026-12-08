@@ -235,6 +235,10 @@ To check how the classifier behaves outside synthetic data, I evaluated the same
 
 Embeddings alone did not beat TF-IDF on these short, keyword-like descriptions. Combining them gave a small gain (+1.4 points accuracy) that is within the noise of a single 4,000-row test split, and embedding the 20,000 texts took about 6.5 minutes on a laptop CPU versus under a minute for TF-IDF. I therefore kept TF-IDF in the product. This script is optional and needs `pip install sentence-transformers` (not in `requirements.txt`, because it pulls in PyTorch). Raw numbers: `docs/ml-real-embeddings.json`.
 
+**Experiment tracking:** all four evaluation runs are logged to a local MLflow store with `python scripts/log_mlflow.py` (needs `pip install mlflow`, not in `requirements.txt`). The script records the already-measured results from `docs/*.json`; it does not retrain. The runs use different sample sizes (60,000 vs 20,000 rows), so compare numbers only within the same sample size. View them with `python -m mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+
+![MLflow runs](docs/images/mlflow-runs.png)
+
 **Limits:** one random split, one 60,000-row sample, no tuning; labels are noisy (for purchase orders with several UNSPSC codes only the first is used); results are specific to this dataset and the segment-level label set. Raw numbers: `docs/ml-real-results.json`.
 
 ### Full-stack validation (PostgreSQL 16 + Redis + Celery, build sandbox on Linux)
@@ -272,7 +276,7 @@ Detailed plan to production-style (CI, migrations, auth/RBAC, observability, loa
 - [x] Structured logging, request IDs and Prometheus metrics
 - [x] Load test with documented results (local, SQLite)
 - [x] Evaluation on a public procurement dataset (California PO 2012-2015) with a calibration check (ECE)
-- [ ] ML rigor, remaining: experiment tracking (MLflow) and recalibration if needed
+- [x] ML rigor: public-dataset evaluation, calibration check (ECE), embeddings comparison, MLflow experiment tracking
 - [x] Embedding comparison on real data (no clear gain over TF-IDF; kept TF-IDF)
 - [ ] Embedding-based supplier matching (compare against RapidFuzz with measured metrics)
 - [ ] PostgreSQL row-level security
@@ -301,7 +305,7 @@ spendwise-ai/
 ├── loadtest/         Locust scenario and data seed script
 ├── migrations/       Alembic schema migrations
 ├── monitoring/       Prometheus scrape config
-├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py · eval_real.py · eval_real_embeddings.py · profile_real.py
+├── scripts/          generate_data.py · bootstrap.py · benchmark.py · create_admin.py · summarize_loadtest.py · eval_real.py · eval_real_embeddings.py · profile_real.py · log_mlflow.py
 ├── tests/            pytest suite (42 tests)
 ├── docs/             architecture · security · observability · performance · production-roadmap · ml-real-results.json · ml-real-embeddings.json · images/
 ├── docker-compose.yml · Dockerfile · alembic.ini · requirements.txt · requirements-loadtest.txt
